@@ -41,6 +41,7 @@ services:
     working_dir: /app/web
     volumes:
       - ./:/app
+      - /app/web/node_modules
     ports:
       - "5173:5173"
     environment:
