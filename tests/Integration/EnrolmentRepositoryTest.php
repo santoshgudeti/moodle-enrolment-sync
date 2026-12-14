@@ -71,6 +71,43 @@ final class EnrolmentRepositoryTest extends DatabaseTestCase
         self::assertSame(1200, $count);
     }
 
+    public function testApplySyncRollsBackEntireTransactionOnConstraintFailure(): void
+    {
+        $repo = new EnrolmentRepository($this->pdo);
+        $seed = $this->makeRow('seed@example.com', 'CS101', 'student', 'active', '2026-02-20T00:00:00+00:00');
+        $repo->applySync([$seed]);
+
+        $utc = new DateTimeZone('UTC');
+        $validFirst = $this->makeRow('rollback1@example.com', 'CS101', 'student', 'active', '2026-02-20T00:00:00+00:00');
+        // Violates chk_enrolments_dates (ends_at < starts_at) in PostgreSQL
+        $invalidSecond = new EnrolmentRow(
+            email: 'rollback2@example.com',
+            firstName: 'Linh',
+            lastName: 'Nakamura',
+            courseCode: 'CS101',
+            role: 'student',
+            startsAtUtc: new DateTimeImmutable('2026-11-11T04:00:00+00:00', $utc),
+            endsAtUtc: new DateTimeImmutable('2026-03-10T20:00:00+00:00', $utc),
+            status: 'active',
+            sourceUpdatedAtUtc: new DateTimeImmutable('2026-02-20T00:00:00+00:00', $utc),
+        );
+
+        try {
+            // chunkSize=1 forces validFirst to INSERT before invalidSecond triggers PDOException
+            $repo->applySync([$validFirst, $invalidSecond], chunkSize: 1);
+            self::fail('Expected PDOException from chk_enrolments_dates');
+        } catch (\PDOException) {
+            // Expected rollback
+        }
+
+        self::assertFalse($this->pdo->inTransaction());
+        $count = (int) $this->pdo->query('SELECT COUNT(*) FROM enrolments')->fetchColumn();
+        self::assertSame(1, $count);
+        $remaining = $repo->fetchByKeys([['seed@example.com', 'CS101'], ['rollback1@example.com', 'CS101']]);
+        self::assertArrayHasKey("seed@example.com\0CS101", $remaining);
+        self::assertArrayNotHasKey("rollback1@example.com\0CS101", $remaining);
+    }
+
     private function makeRow(
         string $email,
         string $courseCode,

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace EnrolmentSync\Tests\Integration;
 
+use EnrolmentSync\Database\Config;
+use EnrolmentSync\Database\Connection;
 use EnrolmentSync\Database\Schema;
 use PDOException;
 
@@ -54,5 +56,12 @@ final class SchemaAndConnectionTest extends DatabaseTestCase
                 '2026-11-11T04:00:00+00:00', '2026-03-10T20:00:00+00:00', 'active', '2026-02-10T19:00:00+00:00'
             )
         SQL);
+    }
+
+    public function testConnectionThrowsPdoExceptionOnUnreachableHost(): void
+    {
+        $badConfig = new Config('127.0.0.1', 59999, 'sync', 'sync', 'wrong');
+        $this->expectException(PDOException::class);
+        Connection::create($badConfig);
     }
 }

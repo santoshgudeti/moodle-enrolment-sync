@@ -101,4 +101,27 @@ final class RowValidatorAndNormalizerTest extends TestCase
         ]);
         self::assertSame(Reason::EndsBeforeStart, $endsBeforeStart);
     }
+
+    public function testRejectsInvalidRoleAndInvalidStatus(): void
+    {
+        $base = [
+            'email' => 'mei@example.com',
+            'first_name' => 'Mei',
+            'last_name' => 'Doe',
+            'course_code' => 'MATH200',
+            'role' => 'student',
+            'starts_at' => '2026-03-27T09:00:00',
+            'ends_at' => '2026-11-27T17:00:00',
+            'status' => 'active',
+            'source_updated_at' => '2026-02-27T08:00:00',
+        ];
+
+        $badRole = $base;
+        $badRole['role'] = 'admin';
+        self::assertSame(Reason::MissingField, RowValidator::validate($badRole));
+
+        $badStatus = $base;
+        $badStatus['status'] = 'deleted';
+        self::assertSame(Reason::MissingField, RowValidator::validate($badStatus));
+    }
 }
