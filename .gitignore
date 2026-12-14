@@ -6,6 +6,7 @@
 # PHP / Composer
 /vendor/
 .phpunit.cache/
+.phpunit.result.cache
 composer.phar
 
 # Node / Vite
