@@ -3,9 +3,7 @@
 
 declare(strict_types=1);
 
-use EnrolmentSync\Database\Config;
-use EnrolmentSync\Database\Connection;
-use EnrolmentSync\Database\Schema;
+use EnrolmentSync\Cli\SyncCommand;
 
 $autoloadPath = dirname(__DIR__) . '/vendor/autoload.php';
 if (file_exists($autoloadPath)) {
@@ -24,25 +22,4 @@ if (file_exists($autoloadPath)) {
     });
 }
 
-$command = $argv[1] ?? '';
-
-if ($command === 'create-schema') {
-    try {
-        $config = Config::fromEnv();
-        $pdo = Connection::create($config);
-        Schema::create($pdo);
-        fwrite(STDOUT, "Schema created successfully.\n");
-        exit(0);
-    } catch (\Throwable $e) {
-        fwrite(STDERR, 'Error creating schema: ' . $e->getMessage() . "\n");
-        exit(1);
-    }
-}
-
-if ($command === 'import') {
-    fwrite(STDERR, "The 'import' command will be implemented in Phase 3.\n");
-    exit(2);
-}
-
-fwrite(STDERR, "Usage:\n  php bin/sync create-schema\n  php bin/sync import --file <csv> [--dry-run] [--format=json|text]\n");
-exit(1);
+exit(SyncCommand::run($argv, STDOUT, STDERR));
