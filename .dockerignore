@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+vendor
+.phpunit.cache
+.phpunit.result.cache
+web
+tests
+*.log
+*.zip
