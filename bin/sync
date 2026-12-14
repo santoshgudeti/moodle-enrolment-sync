@@ -1,0 +1,7 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+fwrite(STDOUT, "Enrolment Sync CLI skeleton (Phase 1). Commands will be implemented in Phases 2-4.\n");
+exit(0);

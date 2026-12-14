@@ -1,0 +1,26 @@
+{
+  "name": "moodle-challenge/enrolment-sync",
+  "description": "Enrolment Sync tool for Moodle Platform Developer Coding Challenge",
+  "type": "project",
+  "require": {
+    "php": "^8.4",
+    "ext-pdo": "*",
+    "ext-pdo_pgsql": "*"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "EnrolmentSync\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "EnrolmentSync\\Tests\\": "tests/"
+    }
+  },
+  "config": {
+    "sort-packages": true
+  }
+}
