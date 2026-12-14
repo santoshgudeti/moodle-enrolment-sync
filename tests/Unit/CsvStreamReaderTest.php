@@ -50,4 +50,57 @@ final class CsvStreamReaderTest extends TestCase
             @unlink($tmp);
         }
     }
+
+    public function testThrowsOnZeroByteEmptyCsv(): void
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'csv_empty_');
+        self::assertNotFalse($tmp);
+        file_put_contents($tmp, '');
+
+        try {
+            $this->expectException(CsvException::class);
+            iterator_to_array(CsvStreamReader::iterate($tmp));
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
+    public function testThrowsOnDuplicateHeaders(): void
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'csv_dup_hdr_');
+        self::assertNotFalse($tmp);
+        file_put_contents(
+            $tmp,
+            "email,email,first_name,last_name,course_code,role,starts_at,ends_at,status,source_updated_at\n"
+            . "a@example.com,b@example.com,Linh,Doe,CS101,student,2026-03-11T09:00:00,2026-11-11T17:00:00,active,2026-02-11T08:00:00\n",
+        );
+
+        try {
+            $this->expectException(CsvException::class);
+            $this->expectExceptionMessage('duplicate header');
+            iterator_to_array(CsvStreamReader::iterate($tmp));
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
+    public function testHandlesMalformedQuotingWithoutCrashing(): void
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'csv_quote_');
+        self::assertNotFalse($tmp);
+        file_put_contents(
+            $tmp,
+            "email,first_name,last_name,course_code,role,starts_at,ends_at,status,source_updated_at\n"
+            . "a@example.com,\"Unterminated,Doe,CS101,student,2026-03-11T09:00:00,2026-11-11T17:00:00,active,2026-02-11T08:00:00\n",
+        );
+
+        try {
+            $rows = iterator_to_array(CsvStreamReader::iterate($tmp));
+            self::assertCount(1, $rows);
+            self::assertSame(1, $rows[0][0]);
+            self::assertSame('a@example.com', $rows[0][1]['email']);
+        } finally {
+            @unlink($tmp);
+        }
+    }
 }

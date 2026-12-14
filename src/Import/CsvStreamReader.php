@@ -88,6 +88,12 @@ final class CsvStreamReader
      */
     private static function assertRequiredHeaders(array $headers): void
     {
+        $counts = array_count_values($headers);
+        $duplicates = array_keys(array_filter($counts, static fn (int $c): bool => $c > 1));
+        if ($duplicates !== []) {
+            throw new CsvException('CSV contains duplicate header column(s): ' . implode(', ', $duplicates));
+        }
+
         $missing = array_diff(self::REQUIRED_HEADERS, $headers);
         if ($missing !== []) {
             throw new CsvException('CSV is missing required header column(s): ' . implode(', ', $missing));
