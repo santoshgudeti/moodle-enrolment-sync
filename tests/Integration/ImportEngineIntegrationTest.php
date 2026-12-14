@@ -94,6 +94,23 @@ final class ImportEngineIntegrationTest extends DatabaseTestCase
         self::assertSame(Reason::StaleSource, $rows[3]->reason);
     }
 
+    public function testThreeRowTimestampScenarioComparesAgainstWinningFirstOccurrence(): void
+    {
+        // Row 1: 10:00 (wins), Row 2: 12:00 (skipped as duplicate), Row 3: 11:00 (>= Row 1's 10:00 -> duplicate_in_file)
+        $csv = self::HEADER
+            . "a@example.com,Linh,Doe,CS101,student,2026-03-11T09:00:00,2026-11-11T17:00:00,active,2026-02-15T10:00:00\n"
+            . "a@example.com,Linh,Doe,CS101,student,2026-03-11T09:00:00,2026-11-11T17:00:00,active,2026-02-15T12:00:00\n"
+            . "a@example.com,Linh,Doe,CS101,student,2026-03-11T09:00:00,2026-11-11T17:00:00,active,2026-02-15T11:00:00\n";
+
+        $rows = $this->runPreviewOnString($csv);
+        self::assertSame(Action::Create, $rows[1]->action);
+        self::assertSame(Reason::Ok, $rows[1]->reason);
+        self::assertSame(Action::Skip, $rows[2]->action);
+        self::assertSame(Reason::DuplicateInFile, $rows[2]->reason);
+        self::assertSame(Action::Skip, $rows[3]->action);
+        self::assertSame(Reason::DuplicateInFile, $rows[3]->reason);
+    }
+
     public function testStaleAgainstDatabaseIsSkippedOnPreview(): void
     {
         $repo = new EnrolmentRepository($this->pdo);
