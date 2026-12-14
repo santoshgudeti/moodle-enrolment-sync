@@ -75,16 +75,21 @@ final class SyncCommand
 
             if ($dryRun) {
                 if ($format === 'json') {
-                    fwrite($stdout, '{"rows":[');
-                    $first = true;
-                    $engine->preview($filePath, static function (PreviewRow $row) use ($stdout, &$first): void {
-                        if (!$first) {
+                    $started = false;
+                    $engine->preview($filePath, static function (PreviewRow $row) use ($stdout, &$started): void {
+                        if (!$started) {
+                            fwrite($stdout, '{"rows":[');
+                            $started = true;
+                        } else {
                             fwrite($stdout, ',');
                         }
-                        $first = false;
                         fwrite($stdout, json_encode($row->toCliArray(), JSON_THROW_ON_ERROR));
                     });
-                    fwrite($stdout, "]}\n");
+                    if (!$started) {
+                        fwrite($stdout, '{"rows":[]}' . "\n");
+                    } else {
+                        fwrite($stdout, "]}\n");
+                    }
                     return 0;
                 }
 
