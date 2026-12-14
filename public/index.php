@@ -2,14 +2,23 @@
 
 declare(strict_types=1);
 
-header('Content-Type: application/json; charset=utf-8');
+use EnrolmentSync\Http\Router;
 
-$uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
-
-if ($uri === '/api/health') {
-    echo json_encode(['status' => 'ok', 'service' => 'enrolment-sync']);
-    exit(0);
+$autoloadPath = dirname(__DIR__) . '/vendor/autoload.php';
+if (file_exists($autoloadPath)) {
+    require $autoloadPath;
+} else {
+    spl_autoload_register(static function (string $class): void {
+        $prefix = 'EnrolmentSync\\';
+        if (!str_starts_with($class, $prefix)) {
+            return;
+        }
+        $relative = substr($class, strlen($prefix));
+        $file = dirname(__DIR__) . '/src/' . str_replace('\\', '/', $relative) . '.php';
+        if (file_exists($file)) {
+            require $file;
+        }
+    });
 }
 
-http_response_code(404);
-echo json_encode(['error' => 'not_found', 'message' => 'Endpoint not implemented yet.']);
+Router::handleRequest();
