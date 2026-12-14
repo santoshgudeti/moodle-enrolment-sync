@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 
 final class ConfigTest extends TestCase
 {
-    private const array KEYS = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'];
+    private const array KEYS = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_SSLMODE'];
 
     public function testReadsCustomDatabaseConfigurationFromEnv(): void
     {
@@ -20,6 +20,7 @@ final class ConfigTest extends TestCase
             'DB_NAME' => 'moodle_sync_test',
             'DB_USER' => 'moodle_user',
             'DB_PASSWORD' => 'secret_pw',
+            'DB_SSLMODE' => 'require',
         ], function (): void {
             $cfg = Config::fromEnv();
             self::assertSame('custom-pg-host', $cfg->host);
@@ -27,7 +28,8 @@ final class ConfigTest extends TestCase
             self::assertSame('moodle_sync_test', $cfg->name);
             self::assertSame('moodle_user', $cfg->user);
             self::assertSame('secret_pw', $cfg->password);
-            self::assertSame('pgsql:host=custom-pg-host;port=5433;dbname=moodle_sync_test', $cfg->dsn());
+            self::assertSame('require', $cfg->sslmode);
+            self::assertSame('pgsql:host=custom-pg-host;port=5433;dbname=moodle_sync_test;sslmode=require', $cfg->dsn());
         });
     }
 
